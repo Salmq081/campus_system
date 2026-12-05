@@ -5,6 +5,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
@@ -20,6 +21,31 @@ abstract class RefreshablePanel extends JPanel {
 
     public RefreshablePanel(User user) {
         this.user = user;
+        setOpaque(false);
+    }
+
+    // a white bar with filters or buttons (wraps to more rows when the window is narrow)
+    protected static JPanel toolbar(JComponent... items) {
+        JPanel bar = UiStyle.card(new UiStyle.WrapLayout(java.awt.FlowLayout.LEFT, 10, 8));
+        for (JComponent item : items) {
+            bar.add(item);
+        }
+        return bar;
+    }
+
+    // a label with its field kept together, so a wrapping toolbar never separates them
+    protected static JPanel labeled(String text, JComponent field) {
+        JPanel pair = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+        pair.setOpaque(false);
+        pair.add(UiStyle.label(text));
+        pair.add(field);
+        return pair;
+    }
+
+    // a table with the common look, wrapped in a scroll pane
+    protected static JScrollPane styled(JTable table) {
+        UiStyle.styleTable(table);
+        return UiStyle.scroll(table);
     }
 
     // reload the data shown in the tab
@@ -41,7 +67,7 @@ abstract class RefreshablePanel extends JPanel {
     }
 
     protected void showInfo(String message) {
-        JOptionPane.showMessageDialog(this, message);
+        JOptionPane.showMessageDialog(this, message, "Done", JOptionPane.INFORMATION_MESSAGE);
     }
 
     // table that the user cannot edit
@@ -87,7 +113,8 @@ abstract class RefreshablePanel extends JPanel {
 
     // two-column form (label, field) used inside dialogs
     protected JPanel form(String[] labels, JComponent[] fields) {
-        JPanel panel = new JPanel(new GridLayout(labels.length, 2, 5, 5));
+        JPanel panel = new JPanel(new GridLayout(labels.length, 2, 10, 10));
+        panel.setBorder(UiStyle.padding(4, 4, 4, 4));
         for (int i = 0; i < labels.length; i++) {
             panel.add(new JLabel(labels[i]));
             panel.add(fields[i]);

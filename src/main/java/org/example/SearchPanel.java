@@ -39,49 +39,28 @@ class SearchPanel extends RefreshablePanel {
 
     public SearchPanel(User user) {
         super(user);
-        setLayout(new BorderLayout(5, 5));
+        setLayout(new BorderLayout(0, 12));
 
         // ----- filters -----
-        JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        row1.add(new JLabel("Type:"));
-        row1.add(typeBox);
-        row1.add(new JLabel("Min capacity:"));
-        row1.add(capacityBox);
-        row1.add(accessibleBox);
-        row1.add(new JLabel("Feature / equipment:"));
-        row1.add(featureField);
-
-        JPanel row2 = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        row2.add(new JLabel("Date (yyyy-mm-dd):"));
-        row2.add(dateField);
-        row2.add(new JLabel("From:"));
-        row2.add(fromBox);
-        row2.add(new JLabel("To:"));
-        row2.add(toBox);
-        row2.add(freeOnlyBox);
-        JButton searchButton = new JButton("Search");
-        row2.add(searchButton);
-
-        JPanel filters = new JPanel(new GridLayout(2, 1));
-        filters.add(row1);
-        filters.add(row2);
+        JButton searchButton = UiStyle.primary("Search");
+        for (javax.swing.JComponent c : new javax.swing.JComponent[]{accessibleBox, freeOnlyBox}) {
+            c.setOpaque(false);
+        }
+        JPanel filters = toolbar(labeled("TYPE", typeBox), labeled("MIN CAPACITY", capacityBox),
+                accessibleBox, labeled("FEATURE / EQUIPMENT", featureField),
+                labeled("DATE (YYYY-MM-DD)", dateField), labeled("FROM", fromBox), labeled("TO", toBox),
+                freeOnlyBox, searchButton);
         add(filters, BorderLayout.NORTH);
 
         // ----- results -----
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        int[] widths = {130, 90, 210, 60, 70, 200, 80, 140, 130, 260};
-        for (int i = 0; i < widths.length; i++) {
-            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        }
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        UiStyle.styleTable(table);
+        UiStyle.widths(table, 135, 110, 150, 85, 95, 130, 100, 115, 150, 190);
+        add(UiStyle.scroll(table), BorderLayout.CENTER);
 
         // ----- booking -----
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        bottom.add(new JLabel("Purpose:"));
-        bottom.add(purposeField);
-        JButton bookButton = new JButton("Book selected resource");
-        bottom.add(bookButton);
-        add(bottom, BorderLayout.SOUTH);
+        JButton bookButton = UiStyle.primary("Book selected resource");
+        add(toolbar(labeled("PURPOSE", purposeField), bookButton), BorderLayout.SOUTH);
 
         searchButton.addActionListener(e -> refresh());
         bookButton.addActionListener(e -> book());

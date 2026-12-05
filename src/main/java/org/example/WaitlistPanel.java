@@ -25,25 +25,29 @@ class WaitlistPanel extends RefreshablePanel {
 
     public WaitlistPanel(User user) {
         super(user);
-        setLayout(new GridLayout(2, 1, 5, 5));
+        setLayout(new GridLayout(2, 1, 0, 14));
+        emailBox.setOpaque(false);
+        smsBox.setOpaque(false);
 
         // ----- waitlist (top) -----
-        JPanel top = new JPanel(new BorderLayout());
+        JPanel top = new JPanel(new BorderLayout(0, 8));
+        top.setOpaque(false);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        top.add(new JScrollPane(table), BorderLayout.CENTER);
-        JButton leaveButton = new JButton("Leave waitlist");
-        JPanel leavePanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        leavePanel.add(leaveButton);
-        top.add(leavePanel, BorderLayout.SOUTH);
+        top.add(UiStyle.label("MY WAITLIST"), BorderLayout.NORTH);
+        top.add(styled(table), BorderLayout.CENTER);
+        JButton leaveButton = UiStyle.danger("Leave waitlist");
+        top.add(toolbar(leaveButton), BorderLayout.SOUTH);
         add(top);
 
         // ----- notifications (bottom) -----
-        JPanel bottom = new JPanel(new BorderLayout());
-        bottom.add(new JScrollPane(new JList<>(inboxModel)), BorderLayout.CENTER);
-        JPanel settings = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        settings.add(emailBox);
-        settings.add(smsBox);
-        bottom.add(settings, BorderLayout.SOUTH);
+        JPanel bottom = new JPanel(new BorderLayout(0, 8));
+        bottom.setOpaque(false);
+        JList<String> inbox = new JList<>(inboxModel);
+        inbox.setFixedCellHeight(30);
+        inbox.setBorder(UiStyle.padding(0, 8, 0, 8));
+        bottom.add(UiStyle.label("NOTIFICATIONS"), BorderLayout.NORTH);
+        bottom.add(UiStyle.scroll(inbox), BorderLayout.CENTER);
+        bottom.add(toolbar(emailBox, smsBox), BorderLayout.SOUTH);
         add(bottom);
 
         leaveButton.addActionListener(e -> run(() -> data.getWaitlist().leave(selected(table, shown))));

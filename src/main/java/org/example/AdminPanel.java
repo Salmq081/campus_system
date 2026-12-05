@@ -19,20 +19,16 @@ class AdminPanel extends RefreshablePanel {
 
     public AdminPanel(User user) {
         super(user);
-        setLayout(new BorderLayout(5, 5));
+        setLayout(new BorderLayout(0, 12));
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(styled(table), BorderLayout.CENTER);
+        UiStyle.widths(table, 45, 150, 190, 270, 100, 140);
 
-        JButton approveButton = new JButton("Pass next check / approve");
-        JButton rejectButton = new JButton("Reject");
-        JButton noShowButton = new JButton("Mark as no-show (release)");
-        JButton releaseButton = new JButton("Release unused reservations");
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        buttons.add(approveButton);
-        buttons.add(rejectButton);
-        buttons.add(noShowButton);
-        buttons.add(releaseButton);
-        add(buttons, BorderLayout.SOUTH);
+        JButton approveButton = UiStyle.primary("Pass next check / approve");
+        JButton rejectButton = UiStyle.danger("Reject");
+        JButton noShowButton = UiStyle.button("Mark as no-show (release)");
+        JButton releaseButton = UiStyle.button("Release unused reservations");
+        add(toolbar(approveButton, rejectButton, noShowButton, releaseButton), BorderLayout.SOUTH);
 
         approveButton.addActionListener(e -> run(() -> data.getManager().approve(selected(table, shown))));
         rejectButton.addActionListener(e -> run(() -> data.getManager().reject(selected(table, shown))));

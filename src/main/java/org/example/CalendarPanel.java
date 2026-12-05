@@ -26,19 +26,15 @@ class CalendarPanel extends RefreshablePanel {
 
     public CalendarPanel(User user) {
         super(user);
-        setLayout(new BorderLayout(5, 5));
+        setLayout(new BorderLayout(0, 12));
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        top.add(new JLabel("Day (yyyy-mm-dd):"));
-        top.add(dateField);
-        JButton showButton = new JButton("Show day");
-        JButton exportButton = new JButton("Export my calendar");
-        JButton importButton = new JButton("Import events");
-        top.add(showButton);
-        top.add(exportButton);
-        top.add(importButton);
-        add(top, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        JButton showButton = UiStyle.primary("Show day");
+        JButton exportButton = UiStyle.button("Export my calendar");
+        JButton importButton = UiStyle.button("Import events");
+        add(toolbar(UiStyle.label("DAY (YYYY-MM-DD)"), dateField, showButton, exportButton, importButton),
+                BorderLayout.NORTH);
+        add(styled(table), BorderLayout.CENTER);
+        UiStyle.widths(table, 270, 190, 150, 110, 200);
 
         showButton.addActionListener(e -> refresh());
         exportButton.addActionListener(e -> run(() -> exportCalendar()));

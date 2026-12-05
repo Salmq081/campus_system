@@ -22,20 +22,19 @@ class ReportsPanel extends RefreshablePanel {
 
     public ReportsPanel(User user) {
         super(user);
-        setLayout(new BorderLayout(5, 5));
+        setLayout(new BorderLayout(0, 12));
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        top.add(new JLabel("Day (yyyy-mm-dd):"));
-        top.add(dateField);
-        JButton button = new JButton("Update report");
-        top.add(button);
-        add(top, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        JButton button = UiStyle.primary("Update report");
+        add(toolbar(UiStyle.label("DAY (YYYY-MM-DD)"), dateField, button), BorderLayout.NORTH);
+        add(styled(table), BorderLayout.CENTER);
+        UiStyle.widths(table, 170, 100, 130, 90, 90, 130, 150);
 
         cancellations.setEditable(false);
-        JPanel bottom = new JPanel(new BorderLayout());
-        bottom.add(new JLabel("Frequent cancellations (2 or more):"), BorderLayout.NORTH);
-        bottom.add(new JScrollPane(cancellations), BorderLayout.CENTER);
+        cancellations.setBorder(UiStyle.padding(8, 10, 8, 10));
+        JPanel bottom = new JPanel(new BorderLayout(0, 8));
+        bottom.setOpaque(false);
+        bottom.add(UiStyle.label("FREQUENT CANCELLATIONS (2 OR MORE)"), BorderLayout.NORTH);
+        bottom.add(UiStyle.scroll(cancellations), BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
         button.addActionListener(e -> refresh());

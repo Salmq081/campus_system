@@ -27,40 +27,34 @@ class CatalogPanel extends RefreshablePanel {
 
     public CatalogPanel(User user) {
         super(user);
-        setLayout(new BorderLayout(5, 5));
+        setLayout(new BorderLayout(0, 12));
 
         details.setEditable(false);
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(tree), new JScrollPane(details));
-        split.setDividerLocation(300);
+        details.setBorder(UiStyle.padding(12, 14, 12, 14));
+        details.setFont(UiStyle.font(java.awt.Font.PLAIN, 13f));
+        tree.setBorder(UiStyle.padding(6, 6, 6, 6));
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, UiStyle.scroll(tree), UiStyle.scroll(details));
+        split.setBorder(null);
+        split.setDividerSize(8);
+        split.setOpaque(false);
+        split.setDividerLocation(320);
         add(split, BorderLayout.CENTER);
 
         tree.addTreeSelectionListener(e -> showDetails());
 
         // only administrators get the edit buttons
         if (user.getRole() == Role.ADMIN) {
-            JButton addLocationButton = new JButton("Add building / floor");
-            JButton renameButton = new JButton("Rename selected");
-            JButton deleteButton = new JButton("Delete selected");
-            JButton addResourceButton = new JButton("Add room / equipment");
-            JButton editButton = new JButton("Edit resource");
-            JButton typeButton = new JButton("Change type");
-            JButton maintenanceButton = new JButton("Add maintenance period");
-            JButton removeMaintenanceButton = new JButton("Remove maintenance period");
+            JButton addLocationButton = UiStyle.primary("Add building / floor");
+            JButton renameButton = UiStyle.button("Rename selected");
+            JButton deleteButton = UiStyle.danger("Delete selected");
+            JButton addResourceButton = UiStyle.primary("Add room / equipment");
+            JButton editButton = UiStyle.button("Edit resource");
+            JButton typeButton = UiStyle.button("Change type");
+            JButton maintenanceButton = UiStyle.button("Add maintenance period");
+            JButton removeMaintenanceButton = UiStyle.button("Remove maintenance period");
 
-            JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEFT));
-            row1.add(addLocationButton);
-            row1.add(renameButton);
-            row1.add(deleteButton);
-            JPanel row2 = new JPanel(new FlowLayout(FlowLayout.LEFT));
-            row2.add(addResourceButton);
-            row2.add(editButton);
-            row2.add(typeButton);
-            row2.add(maintenanceButton);
-            row2.add(removeMaintenanceButton);
-            JPanel buttons = new JPanel(new GridLayout(2, 1));
-            buttons.add(row1);
-            buttons.add(row2);
-            add(buttons, BorderLayout.SOUTH);
+            add(toolbar(addLocationButton, addResourceButton, renameButton, editButton, typeButton,
+                    maintenanceButton, removeMaintenanceButton, deleteButton), BorderLayout.SOUTH);
 
             addLocationButton.addActionListener(e -> run(() -> addLocation()));
             renameButton.addActionListener(e -> run(() -> rename()));

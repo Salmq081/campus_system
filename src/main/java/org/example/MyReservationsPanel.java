@@ -21,18 +21,15 @@ class MyReservationsPanel extends RefreshablePanel {
 
     public MyReservationsPanel(User user) {
         super(user);
-        setLayout(new BorderLayout(5, 5));
+        setLayout(new BorderLayout(0, 12));
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(styled(table), BorderLayout.CENTER);
+        UiStyle.widths(table, 45, 190, 270, 100, 130, 200);
 
-        JButton checkInButton = new JButton("Check in");
-        JButton modifyButton = new JButton("Change time");
-        JButton cancelButton = new JButton("Cancel reservation");
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        buttons.add(checkInButton);
-        buttons.add(modifyButton);
-        buttons.add(cancelButton);
-        add(buttons, BorderLayout.SOUTH);
+        JButton checkInButton = UiStyle.primary("Check in");
+        JButton modifyButton = UiStyle.button("Change time");
+        JButton cancelButton = UiStyle.danger("Cancel reservation");
+        add(toolbar(checkInButton, modifyButton, cancelButton), BorderLayout.SOUTH);
 
         checkInButton.addActionListener(e -> run(() -> data.getManager().checkIn(selected(table, shown))));
         cancelButton.addActionListener(e -> run(() -> data.getManager().cancel(selected(table, shown))));
