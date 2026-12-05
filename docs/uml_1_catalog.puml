@@ -1,0 +1,102 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 35
+skinparam ranksep 50
+skinparam defaultFontSize 13
+skinparam ClassBackgroundColor White
+skinparam ClassBorderColor #444444
+skinparam PackageBorderColor #999999
+
+title View 1 - Resource Catalog: Composite, Factory Method, Strategy
+
+package "COMPOSITE" #E6F4EA {
+  interface CampusNode <<Component>> {
+    + getName() / setName(name)
+    + getParent() : Location
+    + isLeaf() : boolean
+    + getChildren() : List<CampusNode>
+    + add(child : CampusNode)
+    + getResources() : List<Resource>
+    + getDetails() : String
+  }
+  class Location <<Composite>> {
+    - name : String
+    - children : List<CampusNode>
+    + remove(child) / replace(old, new)
+    + getPath() : String
+  }
+  abstract class Resource <<Leaf>> {
+    - name, owner : String
+    - capacity, openHour, closeHour : int
+    - accessible : boolean
+    - maintenance : List<TimeSlot>
+    - requiredTraining : String
+    - allowedRoles : List<Role>
+    + {abstract} getType() : String
+    + isOpen(slot) : boolean
+    + isUnderMaintenance(slot) : boolean
+    + canBeUsedBy(role) : boolean
+    + disallow(role)
+    + removeMaintenance(slot)
+  }
+  class StudyRoom
+  class Laboratory
+  class MeetingRoom
+  class Equipment
+}
+
+package "FACTORY METHOD" #FEF7E0 {
+  abstract class ResourceFactory <<Creator>> {
+    # {abstract} createResource(name, capacity, owner) : Resource
+    + create(name, capacity, owner, accessible, features) : Resource
+    + {static} forType(type) : ResourceFactory
+  }
+  class StudyRoomFactory <<ConcreteCreator>>
+  class LaboratoryFactory <<ConcreteCreator>>
+  class MeetingRoomFactory <<ConcreteCreator>>
+  class EquipmentFactory <<ConcreteCreator>>
+}
+
+package "STRATEGY" #FCE8E6 {
+  interface ApprovalPolicy <<Strategy>> {
+    + getName() : String
+    + getRequiredChecks() : List<String>
+  }
+  class AutoApproval <<ConcreteStrategy>>
+  class AdminApproval <<ConcreteStrategy>>
+  class SafetyReviewApproval <<ConcreteStrategy>>
+}
+
+enum Role {
+  STUDENT
+  STAFF
+  FACULTY
+  ADMIN
+}
+
+CampusNode <|.. Location
+CampusNode <|.. Resource
+Location o-- "0..*" CampusNode : children
+Resource <|-- StudyRoom
+Resource <|-- Laboratory
+Resource <|-- MeetingRoom
+Resource <|-- Equipment
+
+ResourceFactory <|-- StudyRoomFactory
+ResourceFactory <|-- LaboratoryFactory
+ResourceFactory <|-- MeetingRoomFactory
+ResourceFactory <|-- EquipmentFactory
+ResourceFactory ..> Resource : creates
+
+ApprovalPolicy <|.. AutoApproval
+ApprovalPolicy <|.. AdminApproval
+ApprovalPolicy <|.. SafetyReviewApproval
+Resource --> ApprovalPolicy : approvalPolicy
+Resource ..> Role : allowedRoles
+
+StudyRoomFactory ..> StudyRoom : new
+LaboratoryFactory ..> Laboratory : new
+MeetingRoomFactory ..> MeetingRoom : new
+EquipmentFactory ..> Equipment : new
+@enduml

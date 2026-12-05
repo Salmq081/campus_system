@@ -1,0 +1,105 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 35
+skinparam ranksep 50
+skinparam defaultFontSize 13
+skinparam ClassBackgroundColor White
+skinparam ClassBorderColor #444444
+skinparam PackageBorderColor #999999
+
+title View 2 - Reservation Workflow: Builder, State, Proxy
+
+package "BUILDER" #F3E8FD {
+  class ReservationBuilder <<Builder>> {
+    + setId(id) : ReservationBuilder
+    + setUser(user) : ReservationBuilder
+    + setResource(resource) : ReservationBuilder
+    + setSlot(slot) : ReservationBuilder
+    + setPurpose(text) : ReservationBuilder
+    + build() : Reservation
+  }
+}
+
+package "STATE" #FFF0F5 {
+  class Reservation <<Context>> {
+    - id : int
+    - purpose : String
+    - remainingChecks : List<String>
+    + approve()
+    + reject()
+    + cancel()
+    + checkIn()
+    + markNoShow()
+    + getStatus() : String
+  }
+  abstract class ReservationState <<State>> {
+    + {abstract} getName() : String
+    + isActive() : boolean
+    + approve(r) / reject(r) / cancel(r)
+    + checkIn(r) / markNoShow(r)
+  }
+  class PendingState <<ConcreteState>>
+  class ConfirmedState <<ConcreteState>>
+  class CheckedInState <<ConcreteState>>
+  class CancelledState <<ConcreteState>>
+  class RejectedState <<ConcreteState>>
+  class NoShowState <<ConcreteState>>
+}
+
+package "PROXY" #E0F7FA {
+  interface ReservationService <<Subject>> {
+    + book(user, resource, slot, purpose) : Reservation
+    + modify(reservation, newSlot)
+  }
+  class EligibilityProxy <<Proxy>> {
+    + checkEligibility(user, resource, slot) : String
+    + book(...) : Reservation
+    + modify(...)
+  }
+  class ReservationManager <<RealSubject>> {
+    + cancel(r) / approve(r) / reject(r)
+    + checkIn(r) / markNoShow(r)
+    + releaseUnused(now)
+    + findSlotProblem(resource, slot, ignore) : String
+    + hasConflict(resource, slot, ignore) : boolean
+  }
+}
+
+class User {
+  - username, name : String
+  - role : Role
+  - trainings : List<String>
+}
+class Resource
+class TimeSlot {
+  + overlaps(other) : boolean
+  + getHours() : long
+}
+enum Role {
+  + getMaxHours() : int
+}
+interface ApprovalPolicy
+
+ReservationBuilder ..> Reservation : builds
+ReservationManager ..> ReservationBuilder : uses
+
+Reservation --> ReservationState : state
+ReservationState <|-- PendingState
+ReservationState <|-- ConfirmedState
+ReservationState <|-- CheckedInState
+ReservationState <|-- CancelledState
+ReservationState <|-- RejectedState
+ReservationState <|-- NoShowState
+
+Reservation --> User
+Reservation --> Resource
+Reservation --> TimeSlot
+Reservation ..> ApprovalPolicy : checks come from
+User --> Role
+
+ReservationService <|.. EligibilityProxy
+ReservationService <|.. ReservationManager
+EligibilityProxy --> ReservationManager : real service
+EligibilityProxy ..> User : checks role / training
+@enduml

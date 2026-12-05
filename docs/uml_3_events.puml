@@ -1,0 +1,88 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 35
+skinparam ranksep 50
+skinparam defaultFontSize 13
+skinparam ClassBackgroundColor White
+skinparam ClassBorderColor #444444
+skinparam PackageBorderColor #999999
+
+title View 3 - Events and System Core: Observer, Decorator, Singleton
+
+package "SINGLETON" #E8F0FE {
+  class CampusData <<Singleton>> {
+    - {static} instance : CampusData
+    - users : List<User>
+    - reservations : List<Reservation>
+    + {static} getInstance() : CampusData
+    + login(username, password) : User
+    + getAllResources() : List<Resource>
+    + findResource(name) : Resource
+  }
+}
+
+package "OBSERVER" #FFF9E6 {
+  class ReservationManager <<Subject>> {
+    - observers : List<ReservationObserver>
+    + addObserver(o)
+    - fire(reservation, event)
+  }
+  interface ReservationObserver <<Observer>> {
+    + update(reservation, event)
+  }
+  class NotificationObserver <<ConcreteObserver>>
+  class WaitlistManager <<ConcreteObserver>> {
+    - entries : List<WaitlistEntry>
+    + join(user, resource, slot)
+    + leave(entry)
+    + removeEntriesOf(resource)
+  }
+  class WaitlistEntry
+}
+
+package "DECORATOR" #FFF3E0 {
+  interface Notifier <<Component>> {
+    + send(user, message)
+  }
+  class InAppNotifier <<ConcreteComponent>>
+  abstract class NotifierDecorator <<Decorator>>
+  class EmailDecorator <<ConcreteDecorator>>
+  class SmsDecorator <<ConcreteDecorator>>
+  class Notifications {
+    + {static} send(user, message)
+  }
+}
+
+class User {
+  - notifications : List<String>
+  - emailOn, smsOn : boolean
+}
+class EligibilityProxy
+class Reservation
+class Location
+
+ReservationManager o-- "0..*" ReservationObserver : observers
+ReservationObserver <|.. NotificationObserver
+ReservationObserver <|.. WaitlistManager
+WaitlistManager o-- "0..*" WaitlistEntry
+WaitlistManager --> ReservationManager : checks free slots
+WaitlistManager --> EligibilityProxy : checks eligibility
+NotificationObserver ..> Notifications
+WaitlistManager ..> Notifications
+
+Notifications ..> Notifier : builds the chain
+Notifier <|.. InAppNotifier
+Notifier <|.. NotifierDecorator
+NotifierDecorator o-- Notifier : wrapped
+NotifierDecorator <|-- EmailDecorator
+NotifierDecorator <|-- SmsDecorator
+InAppNotifier ..> User : adds to inbox
+
+CampusData --> ReservationManager
+CampusData --> EligibilityProxy
+CampusData --> WaitlistManager
+CampusData --> Location : root
+CampusData o-- "0..*" User
+CampusData o-- "0..*" Reservation
+@enduml
