@@ -36,6 +36,7 @@ package "OBSERVER" #FFF9E6 {
     - entries : List<WaitlistEntry>
     + join(user, resource, slot)
     + leave(entry)
+    + getEntriesOf(user) : List<WaitlistEntry>
     + removeEntriesOf(resource)
   }
   class WaitlistEntry

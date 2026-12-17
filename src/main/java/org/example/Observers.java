@@ -60,8 +60,8 @@ class WaitlistEntry {
     }
 }
 
-// Observer 2: when a slot reopens, every eligible person in the queue is notified,
-// in the order in which they joined (first come, first served).
+// Observer 2: when a slot reopens, the first eligible person in the queue (in the order in which
+// they joined) is notified. Later people wait for the next opening.
 class WaitlistManager implements ReservationObserver {
     private List<WaitlistEntry> entries = new ArrayList<>();
     private ReservationManager manager;

@@ -25,9 +25,9 @@ Without an IDE:
 * **Strategy + State:** as `hana`, book a lab. As `admin`, press *Pass next check* twice in *Approvals* (safety review, then admin).
 * **Conflict prevention:** book an already reserved slot; you are offered the waitlist.
 * **Release unused bookings:** as `admin`, press *Release unused reservations* in *Approvals* (it also runs at every login). Confirmed bookings not checked in 15 minutes after their start become *No-show*.
-* **Catalog editing:** as `admin`, in *Catalog* rename, delete, change the type of, or add / remove a maintenance period of an item. Items with reservations are protected.
+* **Catalog editing:** as `admin`, in *Catalog* rename, delete, change the type of, or add / remove a maintenance period of an item. An item with active reservations cannot be deleted, and an item with any reservations cannot change type.
 * **Calendar:** *Export my calendar* writes `calendar_export.ics`; *Import events* books a list of mock events.
 
-Files in `docs/`: three UML class diagrams (PlantUML sources `.puml` are current; the `.png` files were drawn before the latest changes, see below). See `PATTERNS.md` for the pattern matrix.
+Files in `docs/`: three UML class diagrams (PlantUML sources `.puml` and the rendered `.png` files). See `PATTERNS.md` for the pattern matrix.
 
 To redraw the PNGs: `plantuml -tpng docs/*.puml` (or paste a `.puml` file into plantuml.com).

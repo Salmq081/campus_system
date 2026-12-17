@@ -32,10 +32,14 @@ package "STATE" #FFF0F5 {
     + checkIn()
     + markNoShow()
     + getStatus() : String
+    + isActive() / canModify() : boolean
+    + getNextCheck() : String
+    + setSlot(slot)
   }
   abstract class ReservationState <<State>> {
     + {abstract} getName() : String
     + isActive() : boolean
+    + canModify() : boolean
     + approve(r) / reject(r) / cancel(r)
     + checkIn(r) / markNoShow(r)
   }
