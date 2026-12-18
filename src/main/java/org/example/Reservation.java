@@ -7,34 +7,34 @@ import java.util.List;
 // A reservation behaves differently depending on its state.
 // Actions that are not allowed in a state throw an exception.
 abstract class ReservationState {
-    abstract String getName();
+    public abstract String getName();
 
     // does this state block the time slot for other users?
-    boolean isActive() {
+    public boolean isActive() {
         return false;
     }
 
-    boolean canModify() {
+    public boolean canModify() {
         return false;
     }
 
-    void approve(Reservation r) {
+    public void approve(Reservation r) {
         notAllowed("approved");
     }
 
-    void reject(Reservation r) {
+    public void reject(Reservation r) {
         notAllowed("rejected");
     }
 
-    void cancel(Reservation r) {
+    public void cancel(Reservation r) {
         notAllowed("cancelled");
     }
 
-    void checkIn(Reservation r) {
+    public void checkIn(Reservation r) {
         notAllowed("checked in");
     }
 
-    void markNoShow(Reservation r) {
+    public void markNoShow(Reservation r) {
         notAllowed("marked as no-show");
     }
 
@@ -44,84 +44,84 @@ abstract class ReservationState {
 }
 
 class PendingState extends ReservationState {
-    String getName() {
+    public String getName() {
         return "Pending";
     }
 
-    boolean isActive() {
+    public boolean isActive() {
         return true;
     }
 
-    boolean canModify() {
+    public boolean canModify() {
         return true;
     }
 
-    void approve(Reservation r) {
+    public void approve(Reservation r) {
         r.removeFirstCheck();
         if (r.getRemainingChecks().isEmpty()) {
             r.setState(new ConfirmedState());
         }
     }
 
-    void reject(Reservation r) {
+    public void reject(Reservation r) {
         r.setState(new RejectedState());
     }
 
-    void cancel(Reservation r) {
+    public void cancel(Reservation r) {
         r.setState(new CancelledState());
     }
 }
 
 class ConfirmedState extends ReservationState {
-    String getName() {
+    public String getName() {
         return "Confirmed";
     }
 
-    boolean isActive() {
+    public boolean isActive() {
         return true;
     }
 
-    boolean canModify() {
+    public boolean canModify() {
         return true;
     }
 
-    void cancel(Reservation r) {
+    public void cancel(Reservation r) {
         r.setState(new CancelledState());
     }
 
-    void checkIn(Reservation r) {
+    public void checkIn(Reservation r) {
         r.setState(new CheckedInState());
     }
 
-    void markNoShow(Reservation r) {
+    public void markNoShow(Reservation r) {
         r.setState(new NoShowState());
     }
 }
 
 class CheckedInState extends ReservationState {
-    String getName() {
+    public String getName() {
         return "Checked-in";
     }
 
-    boolean isActive() {
+    public boolean isActive() {
         return true;
     }
 }
 
 class CancelledState extends ReservationState {
-    String getName() {
+    public String getName() {
         return "Cancelled";
     }
 }
 
 class RejectedState extends ReservationState {
-    String getName() {
+    public String getName() {
         return "Rejected";
     }
 }
 
 class NoShowState extends ReservationState {
-    String getName() {
+    public String getName() {
         return "No-show";
     }
 }
@@ -133,17 +133,27 @@ class Reservation {
     private Resource resource;
     private TimeSlot slot;
     private String purpose;
-    private ReservationState state = new PendingState();
+    private ReservationState state;
     private List<String> remainingChecks;
 
     public Reservation(int id, User user, Resource resource, TimeSlot slot, String purpose) {
+        this(id, user, resource, slot, purpose,
+                new ArrayList<>(resource.getApprovalPolicy().getRequiredChecks()), null);
+    }
+
+    Reservation(int id, User user, Resource resource, TimeSlot slot, String purpose,
+                List<String> requiredChecks, ReservationState initialState) {
         this.id = id;
         this.user = user;
         this.resource = resource;
         this.slot = slot;
         this.purpose = purpose;
-        // the approval strategy of the resource decides the checks
-        this.remainingChecks = new ArrayList<>(resource.getApprovalPolicy().getRequiredChecks());
+        this.remainingChecks = new ArrayList<>(requiredChecks);
+        if (initialState != null) {
+            this.state = initialState;
+        } else {
+            this.state = this.remainingChecks.isEmpty() ? new ConfirmedState() : new PendingState();
+        }
     }
 
     // the actions are forwarded to the current state

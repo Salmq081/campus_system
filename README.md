@@ -20,13 +20,13 @@ Without an IDE:
 | mona  | Staff | cannot use labs |
 
 ## Things worth trying in the demo
-* **Waitlist / Observer:** log in as `sara`, cancel the *Study Room S1* booking. The next eligible person in the waitlist is notified first.
-* **Proxy:** as `omar`, search tomorrow 9–11 and try to book *Electronics Lab* (needs Lab Safety training).
-* **Strategy + State:** as `hana`, book a lab. As `admin`, press *Pass next check* twice in *Approvals* (safety review, then admin).
-* **Conflict prevention:** book an already reserved slot; you are offered the waitlist.
-* **Release unused bookings:** as `admin`, press *Release unused reservations* in *Approvals* (it also runs at every login). Confirmed bookings not checked in 15 minutes after their start become *No-show*.
-* **Catalog editing:** as `admin`, in *Catalog* rename, delete, change the type of, or add / remove a maintenance period of an item. An item with active reservations cannot be deleted, and an item with any reservations cannot change type.
-* **Calendar:** *Export my calendar* writes `calendar_export.ics`; *Import events* books a list of mock events.
+* **Waitlist / Observer:** log in as `sara`, cancel the *Study Room S1* booking. The next eligible person in the waitlist (`omar`) is notified first in FIFO order.
+* **Proxy:** as `omar`, search tomorrow 9–11 and try to book *Electronics Lab* (blocked: needs Lab Safety training).
+* **Strategy + State:** as `hana`, book a lab. As `admin`, press *Pass next check / approve* twice in *Approvals* (safety review, then admin).
+* **Conflict prevention:** book an already reserved slot; eligible users are offered the waitlist (with FIFO queue positions shown in *Waitlist & Notifications*).
+* **Release unused bookings:** as `admin`, press *Release unused reservations* in *Approvals* (it also runs automatically at every login). Confirmed bookings not checked in within the resource's check-in grace window (15 min for study/meeting rooms, 30 min for labs/equipment) become *No-show* and notify waitlisted users.
+* **Catalog editing:** as `admin`, in *Catalog* rename, delete, edit capacity/hours/check-in window/training/policy, change type, or add/remove maintenance periods. Adding maintenance overlapping active bookings offers to cancel them and notify affected users.
+* **Calendar:** *Export my calendar* writes RFC 5545 `calendar_export.ics`; *Import events* imports either CSV lines or `.ics` `VEVENT` blocks.
 
 Files in `docs/`: three UML class diagrams (PlantUML sources `.puml` and the rendered `.png` files). See `PATTERNS.md` for the pattern matrix.
 

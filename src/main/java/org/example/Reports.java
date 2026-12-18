@@ -34,7 +34,7 @@ class Reports {
             }
 
             int openHours = resource.getCloseHour() - resource.getOpenHour();
-            long percent = hoursThatDay * 100 / openHours;
+            long percent = openHours > 0 ? hoursThatDay * 100 / openHours : 0;
             rows.add(new String[]{resource.getName(), resource.getType(), "" + booked, "" + cancelled,
                     "" + noShows, hoursThatDay + " h", percent + " %"});
         }

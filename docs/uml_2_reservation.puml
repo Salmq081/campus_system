@@ -64,8 +64,9 @@ package "PROXY" #E0F7FA {
   class ReservationManager <<RealSubject>> {
     + cancel(r) / approve(r) / reject(r)
     + checkIn(r) / markNoShow(r)
-    + releaseUnused(now)
+    + releaseUnused(now) / releaseUnusedCount(now) : int
     + findSlotProblem(resource, slot, ignore) : String
+    + isSlotOpenForWaitlist(resource, slot) : boolean
     + hasConflict(resource, slot, ignore) : boolean
   }
 }
@@ -86,6 +87,8 @@ enum Role {
 interface ApprovalPolicy
 
 ReservationBuilder ..> Reservation : builds
+ReservationBuilder ..> ReservationState : sets initial state
+ReservationBuilder ..> ApprovalPolicy : reads checks
 ReservationManager ..> ReservationBuilder : uses
 
 Reservation --> ReservationState : state

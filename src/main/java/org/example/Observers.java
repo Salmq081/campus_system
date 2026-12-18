@@ -73,7 +73,35 @@ class WaitlistManager implements ReservationObserver {
     }
 
     public void join(User user, Resource resource, TimeSlot slot) {
+        String ineligible = proxy.checkEligibility(user, resource, slot);
+        if (ineligible != null) {
+            throw new BookingException(ineligible);
+        }
+        if (!slot.getEnd().isAfter(manager.currentReferenceTime())) {
+            throw new BookingException("This time is in the past.");
+        }
+        for (Reservation r : CampusData.getInstance().getReservations()) {
+            if (r.isActive() && r.getUser() == user && r.getResource() == resource && r.getSlot().overlaps(slot)) {
+                throw new BookingException("You already hold an active reservation for " + resource.getName() + " during this time.");
+            }
+        }
+        for (WaitlistEntry e : entries) {
+            if (e.getUser() == user && e.getResource() == resource && e.getSlot().overlaps(slot)) {
+                throw new BookingException("You are already on the waitlist for " + resource.getName() + " during this time.");
+            }
+        }
         entries.add(new WaitlistEntry(user, resource, slot));
+    }
+
+    public int getQueuePosition(WaitlistEntry target) {
+        int position = 1;
+        for (WaitlistEntry e : entries) {
+            if (e == target) return position;
+            if (e.getResource() == target.getResource() && e.getSlot().overlaps(target.getSlot())) {
+                position++;
+            }
+        }
+        return position;
     }
 
     public void leave(WaitlistEntry entry) {
@@ -101,15 +129,24 @@ class WaitlistManager implements ReservationObserver {
                 || event.equals("NO_SHOW") || event.equals("MODIFIED");
         if (!slotReopened) return;
 
+        List<TimeSlot> notifiedSlots = new ArrayList<>();
         for (WaitlistEntry e : new ArrayList<>(entries)) {
             if (e.getResource() != r.getResource()) continue;
-            if (manager.findSlotProblem(e.getResource(), e.getSlot(), null) != null) continue; // still not free
+            boolean overlapsAlreadyNotified = false;
+            for (TimeSlot taken : notifiedSlots) {
+                if (e.getSlot().overlaps(taken)) {
+                    overlapsAlreadyNotified = true;
+                    break;
+                }
+            }
+            if (overlapsAlreadyNotified) continue;
+            if (!manager.isSlotOpenForWaitlist(e.getResource(), e.getSlot())) continue; // still not free or already ended
             if (proxy.checkEligibility(e.getUser(), e.getResource(), e.getSlot()) != null) continue; // not eligible
 
             Notifications.send(e.getUser(), "Good news! " + e.getResource().getName() + " on "
                     + e.getSlot() + " is free now. You are next in the waitlist.");
             entries.remove(e);
-            break; // notify only the next eligible person
+            notifiedSlots.add(e.getSlot()); // notify only the first eligible person per overlapping slot
         }
     }
 }

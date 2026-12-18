@@ -122,6 +122,7 @@ abstract class Resource implements CampusNode {
     private List<String> features = new ArrayList<>();
     private int openHour = 8;
     private int closeHour = 20;
+    private int checkInWindowMinutes = 15;
     private List<TimeSlot> maintenance = new ArrayList<>();
     private String requiredTraining; // null = no training needed
     private List<Role> allowedRoles = new ArrayList<>();
@@ -138,7 +139,7 @@ abstract class Resource implements CampusNode {
         }
     }
 
-    abstract String getType();
+    public abstract String getType();
 
     // ---------- getters / setters ----------
     @Override
@@ -209,6 +210,14 @@ abstract class Resource implements CampusNode {
         this.closeHour = closeHour;
     }
 
+    public int getCheckInWindowMinutes() {
+        return checkInWindowMinutes;
+    }
+
+    public void setCheckInWindowMinutes(int checkInWindowMinutes) {
+        this.checkInWindowMinutes = checkInWindowMinutes;
+    }
+
     public String getRequiredTraining() {
         return requiredTraining;
     }
@@ -239,6 +248,11 @@ abstract class Resource implements CampusNode {
 
     // ---------- maintenance and opening hours ----------
     public void addMaintenance(TimeSlot slot) {
+        for (TimeSlot m : maintenance) {
+            if (m.getStart().equals(slot.getStart()) && m.getEnd().equals(slot.getEnd())) {
+                return;
+            }
+        }
         maintenance.add(slot);
     }
 
@@ -308,6 +322,7 @@ abstract class Resource implements CampusNode {
         text += "Accessible: " + (accessible ? "Yes" : "No") + "\n";
         text += "Features:   " + getFeaturesText() + "\n";
         text += "Open hours: " + openHour + ":00 - " + closeHour + ":00\n";
+        text += "Check-in:   within " + checkInWindowMinutes + " min of start\n";
         text += "Approval:   " + approvalPolicy.getName() + "\n";
         text += "Training:   " + (requiredTraining == null ? "none" : requiredTraining) + "\n";
         text += "Allowed:    " + allowedRoles + "\n\nMaintenance periods:\n";
@@ -335,7 +350,7 @@ class StudyRoom extends Resource {
     }
 
     @Override
-    String getType() {
+    public String getType() {
         return "Study Room";
     }
 }
@@ -344,13 +359,14 @@ class Laboratory extends Resource {
     public Laboratory(String name, int capacity, String owner) {
         super(name, capacity, owner);
         setHours(9, 17);
+        setCheckInWindowMinutes(30);
         setRequiredTraining("Lab Safety");
         disallow(Role.STAFF);
         setApprovalPolicy(new SafetyReviewApproval());
     }
 
     @Override
-    String getType() {
+    public String getType() {
         return "Laboratory";
     }
 }
@@ -364,7 +380,7 @@ class MeetingRoom extends Resource {
     }
 
     @Override
-    String getType() {
+    public String getType() {
         return "Meeting Room";
     }
 }
@@ -373,11 +389,12 @@ class Equipment extends Resource {
     public Equipment(String name, int capacity, String owner) {
         super(name, capacity, owner);
         setHours(9, 17);
+        setCheckInWindowMinutes(30);
         setRequiredTraining("Equipment Training");
     }
 
     @Override
-    String getType() {
+    public String getType() {
         return "Equipment";
     }
 }

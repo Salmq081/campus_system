@@ -80,7 +80,8 @@ class SearchPanel extends RefreshablePanel {
                 if (!type.equals("Any") && !r.getType().equals(type)) continue;
                 if (r.getCapacity() < minCapacity) continue;
                 if (accessibleBox.isSelected() && !r.isAccessible()) continue;
-                if (!feature.isEmpty() && !r.hasFeature(feature)) continue;
+                if (!feature.isEmpty() && !r.hasFeature(feature)
+                        && !r.getName().toLowerCase().contains(feature.toLowerCase())) continue;
 
                 String status = data.getManager().findSlotProblem(r, slot, null);
                 if (status == null) status = "Free";
@@ -114,6 +115,13 @@ class SearchPanel extends RefreshablePanel {
             } catch (BookingException e) {
                 boolean eligible = data.getService().checkEligibility(user, resource, slot) == null;
                 if (eligible && data.getManager().hasConflict(resource, slot, null)) {
+                    for (Reservation existing : data.getReservations()) {
+                        if (existing.isActive() && existing.getUser() == user
+                                && existing.getResource() == resource && existing.getSlot().overlaps(slot)) {
+                            throw new BookingException("You already hold a reservation for "
+                                    + resource.getName() + " during this time.");
+                        }
+                    }
                     int answer = JOptionPane.showConfirmDialog(this,
                             e.getMessage() + "\nDo you want to join the waitlist for this time?",
                             "Slot taken", JOptionPane.YES_NO_OPTION);

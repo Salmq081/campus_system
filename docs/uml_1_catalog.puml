@@ -30,6 +30,7 @@ package "COMPOSITE" #E6F4EA {
   abstract class Resource <<Leaf>> {
     - name, owner : String
     - capacity, openHour, closeHour : int
+    - checkInWindowMinutes : int
     - accessible : boolean
     - maintenance : List<TimeSlot>
     - requiredTraining : String

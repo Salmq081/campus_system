@@ -24,8 +24,10 @@ class ReportsPanel extends RefreshablePanel {
         super(user);
         setLayout(new BorderLayout(0, 12));
 
+        JButton prevButton = UiStyle.button("< Prev day");
         JButton button = UiStyle.primary("Update report");
-        add(toolbar(UiStyle.label("DAY (YYYY-MM-DD)"), dateField, button), BorderLayout.NORTH);
+        JButton nextButton = UiStyle.button("Next day >");
+        add(toolbar(UiStyle.label("DAY (YYYY-MM-DD)"), dateField, prevButton, button, nextButton), BorderLayout.NORTH);
         add(styled(table), BorderLayout.CENTER);
         UiStyle.widths(table, 170, 100, 130, 90, 90, 130, 150);
 
@@ -37,7 +39,19 @@ class ReportsPanel extends RefreshablePanel {
         bottom.add(UiStyle.scroll(cancellations), BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
+        prevButton.addActionListener(e -> shiftDay(-1));
         button.addActionListener(e -> refresh());
+        nextButton.addActionListener(e -> shiftDay(1));
+    }
+
+    private void shiftDay(int delta) {
+        try {
+            LocalDate day = LocalDate.parse(dateField.getText().trim()).plusDays(delta);
+            dateField.setText(day.toString());
+            refresh();
+        } catch (Exception e) {
+            showError(new IllegalArgumentException("The date must look like 2026-12-31."));
+        }
     }
 
     @Override

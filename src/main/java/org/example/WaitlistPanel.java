@@ -16,7 +16,7 @@ import java.util.List;
 
 // Tab 3: my waitlist entries and my notifications
 class WaitlistPanel extends RefreshablePanel {
-    private DefaultTableModel model = newModel("Resource", "Time I am waiting for");
+    private DefaultTableModel model = newModel("Resource", "Time I am waiting for", "Queue position");
     private JTable table = new JTable(model);
     private List<WaitlistEntry> shown;
     private DefaultListModel<String> inboxModel = new DefaultListModel<>();
@@ -60,7 +60,8 @@ class WaitlistPanel extends RefreshablePanel {
         shown = data.getWaitlist().getEntriesOf(user);
         model.setRowCount(0);
         for (WaitlistEntry entry : shown) {
-            model.addRow(new Object[]{entry.getResource().getName(), entry.getSlot()});
+            int pos = data.getWaitlist().getQueuePosition(entry);
+            model.addRow(new Object[]{entry.getResource().getName(), entry.getSlot(), "#" + pos});
         }
 
         inboxModel.clear();

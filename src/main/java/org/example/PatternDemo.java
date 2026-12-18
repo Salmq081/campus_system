@@ -16,6 +16,7 @@ public class PatternDemo {
         User sara = data.login("sara", "1234");
         User omar = data.login("omar", "1234");
         User hana = data.login("hana", "1234");
+        User mona = data.login("mona", "1234");
 
         LocalDate day = LocalDate.now().plusDays(10); // a free day, away from the sample bookings
 
@@ -71,6 +72,7 @@ public class PatternDemo {
         title("6. PROXY - eligibility is checked before booking");
         Resource lab = data.findResource("Electronics Lab");
         tryBook(service, omar, lab, TimeSlot.of(day, 10, 12), "Omar (no Lab Safety training) books the lab");
+        tryBook(service, mona, lab, TimeSlot.of(day, 10, 12), "Mona (staff) books the lab");
         tryBook(service, sara, data.findResource("Study Room E101"), TimeSlot.of(day, 9, 14), "Sara (student) books 5 hours");
         tryBook(service, sara, data.findResource("Meeting Room M201"), TimeSlot.of(day, 9, 10), "Sara (student) books a meeting room");
         tryBook(service, sara, data.findResource("Study Room E101"), TimeSlot.of(day, 9, 11), "Sara books Study Room E101, 2 hours");
@@ -104,12 +106,10 @@ public class PatternDemo {
         int hanaBefore = hana.getNotifications().size();
         manager.cancel(saraRoom);
         if (omar.getNotifications().size() > omarBefore) {
-            System.out.println("Omar was notified first: "
-                    + omar.getNotifications().get(omar.getNotifications().size() - 1));
+            System.out.println("Omar was notified first: " + omar.getNotifications().get(0));
         }
         if (hana.getNotifications().size() > hanaBefore) {
-            System.out.println("Hana was notified: "
-                    + hana.getNotifications().get(hana.getNotifications().size() - 1));
+            System.out.println("Hana was notified: " + hana.getNotifications().get(0));
         } else {
             System.out.println("Hana was not notified because Omar was first in the queue.");
         }
@@ -124,6 +124,7 @@ public class PatternDemo {
         sara.setSmsOn(true);
         System.out.println("-- Sara: in-app + email + SMS");
         Notifications.send(sara, "Test message");
+        System.out.println("Inbox entry: " + sara.getNotifications().get(0));
 
         // ---------------------------------------------------------------
         title("EXTRA - editing the catalog");
@@ -151,16 +152,21 @@ public class PatternDemo {
         System.out.println(CalendarSync.export(data.getReservationsOf(hana)));
 
         // ---------------------------------------------------------------
-        title("EXTRA - unused reservations are released automatically");
+        title("EXTRA - unused reservations are released automatically (and notify waitlist)");
         LocalDate later = LocalDate.now().plusDays(11);
-        Reservation unused = service.book(sara, data.findResource("Study Room E101"), TimeSlot.of(later, 9, 10), "Will not come");
-        Reservation used = service.book(hana, data.findResource("Study Room E101"), TimeSlot.of(later, 10, 11), "Will come");
+        Reservation unused = service.book(sara, data.findResource("Study Room E101"), TimeSlot.of(later, 9, 11), "Will not come");
+        data.getWaitlist().join(omar, data.findResource("Study Room E101"), TimeSlot.of(later, 9, 11));
+        Reservation used = service.book(hana, data.findResource("Study Room E101"), TimeSlot.of(later, 11, 12), "Will come");
         manager.checkIn(used);
         System.out.println("Before: " + unused + "   " + used);
         manager.releaseUnused(later.atTime(9, 10));
-        System.out.println("At 09:10 (inside the 15 minutes): " + unused);
-        manager.releaseUnused(later.atTime(12, 0));
-        System.out.println("At 12:00: " + unused + "   " + used);
+        System.out.println("At 09:10 (inside the 15-min grace window): " + unused);
+        int omarCount = omar.getNotifications().size();
+        manager.releaseUnused(later.atTime(9, 20));
+        System.out.println("At 09:20 (past 15-min grace window): " + unused + "   " + used);
+        if (omar.getNotifications().size() > omarCount) {
+            System.out.println("Waitlist notified after no-show: " + omar.getNotifications().get(0));
+        }
     }
 
     static void title(String text) {

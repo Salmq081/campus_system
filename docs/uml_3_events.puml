@@ -25,7 +25,7 @@ package "SINGLETON" #E8F0FE {
 package "OBSERVER" #FFF9E6 {
   class ReservationManager <<Subject>> {
     - observers : List<ReservationObserver>
-    + addObserver(o)
+    + addObserver(o) / removeObserver(o)
     - fire(reservation, event)
   }
   interface ReservationObserver <<Observer>> {
@@ -36,6 +36,7 @@ package "OBSERVER" #FFF9E6 {
     - entries : List<WaitlistEntry>
     + join(user, resource, slot)
     + leave(entry)
+    + getQueuePosition(entry) : int
     + getEntriesOf(user) : List<WaitlistEntry>
     + removeEntriesOf(resource)
   }
@@ -62,6 +63,14 @@ class User {
 class EligibilityProxy
 class Reservation
 class Location
+class CalendarSync {
+  + {static} export(reservations) : String
+  + {static} importEvents(user, text) : String
+}
+class Reports {
+  + {static} utilization(day) : List<String[]>
+  + {static} frequentCancellations(limit) : String
+}
 
 ReservationManager o-- "0..*" ReservationObserver : observers
 ReservationObserver <|.. NotificationObserver
@@ -86,4 +95,6 @@ CampusData --> WaitlistManager
 CampusData --> Location : root
 CampusData o-- "0..*" User
 CampusData o-- "0..*" Reservation
+CalendarSync ..> CampusData : imports / exports
+Reports ..> CampusData : analyzes
 @enduml

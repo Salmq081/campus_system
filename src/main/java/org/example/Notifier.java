@@ -34,8 +34,11 @@ class EmailDecorator extends NotifierDecorator {
 
     @Override
     public void send(User user, String message) {
-        System.out.println("[EMAIL to " + user.getUsername() + "@campus.edu] " + message);
         super.send(user, message);
+        System.out.println("[EMAIL to " + user.getUsername() + "@campus.edu] " + message);
+        if (!user.getNotifications().isEmpty()) {
+            user.getNotifications().set(0, user.getNotifications().get(0) + " [Email]");
+        }
     }
 }
 
@@ -46,8 +49,11 @@ class SmsDecorator extends NotifierDecorator {
 
     @Override
     public void send(User user, String message) {
-        System.out.println("[SMS to " + user.getName() + "] " + message);
         super.send(user, message);
+        System.out.println("[SMS to " + user.getName() + "] " + message);
+        if (!user.getNotifications().isEmpty()) {
+            user.getNotifications().set(0, user.getNotifications().get(0) + " [SMS]");
+        }
     }
 }
 

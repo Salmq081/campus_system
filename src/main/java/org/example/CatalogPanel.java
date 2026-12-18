@@ -24,6 +24,7 @@ import java.time.LocalDate;
 class CatalogPanel extends RefreshablePanel {
     private JTree tree = new JTree();
     private JTextArea details = new JTextArea();
+    private CampusNode rememberedSelection;
 
     public CatalogPanel(User user) {
         super(user);
@@ -69,11 +70,38 @@ class CatalogPanel extends RefreshablePanel {
 
     @Override
     void refresh() {
-        tree.setModel(new DefaultTreeModel(buildTree(data.getRoot())));
+        CampusNode toSelect = rememberedSelection;
+        rememberedSelection = null;
+        if (toSelect == null) {
+            DefaultMutableTreeNode current = (DefaultMutableTreeNode) tree.getLastSelectedPathComponent();
+            if (current != null) {
+                toSelect = (CampusNode) current.getUserObject();
+            }
+        }
+
+        DefaultMutableTreeNode rootNode = buildTree(data.getRoot());
+        tree.setModel(new DefaultTreeModel(rootNode));
         for (int i = 0; i < tree.getRowCount(); i++) {
             tree.expandRow(i);
         }
-        details.setText("Select a building, floor, room or piece of equipment.");
+
+        DefaultMutableTreeNode match = toSelect == null ? null : findTreeNode(rootNode, toSelect);
+        if (match != null) {
+            javax.swing.tree.TreePath path = new javax.swing.tree.TreePath(match.getPath());
+            tree.setSelectionPath(path);
+            showDetails();
+        } else {
+            details.setText("Select a building, floor, room or piece of equipment.");
+        }
+    }
+
+    private DefaultMutableTreeNode findTreeNode(DefaultMutableTreeNode root, CampusNode target) {
+        if (root.getUserObject() == target) return root;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            DefaultMutableTreeNode found = findTreeNode((DefaultMutableTreeNode) root.getChildAt(i), target);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     // turns the composite structure into Swing tree nodes
@@ -121,7 +149,9 @@ class CatalogPanel extends RefreshablePanel {
         CampusNode parent = selectedLocation();
         String name = JOptionPane.showInputDialog(this, "Name of the new building / floor:");
         if (name != null && !name.trim().isEmpty()) {
-            parent.add(new Location(name.trim()));
+            Location created = new Location(name.trim());
+            parent.add(created);
+            rememberedSelection = created;
         }
     }
 
@@ -178,6 +208,7 @@ class CatalogPanel extends RefreshablePanel {
         }
         data.getWaitlist().removeEntriesOf(old);
         old.getParent().replace(old, fresh);
+        rememberedSelection = fresh;
     }
 
     private void addResource() {
@@ -201,8 +232,10 @@ class CatalogPanel extends RefreshablePanel {
         }
         // the factory decides which class is created
         ResourceFactory factory = ResourceFactory.forType((String) typeBox.getSelectedItem());
-        parent.add(factory.create(name, (Integer) capacityBox.getValue(), ownerField.getText().trim(),
-                accessibleBox.isSelected(), featuresField.getText()));
+        Resource created = factory.create(name, (Integer) capacityBox.getValue(), ownerField.getText().trim(),
+                accessibleBox.isSelected(), featuresField.getText());
+        parent.add(created);
+        rememberedSelection = created;
     }
 
     private void editResource() {
@@ -213,12 +246,18 @@ class CatalogPanel extends RefreshablePanel {
         JTextField featuresField = new JTextField(r.getFeaturesText());
         JComboBox<Integer> openBox = hourBox(0, 23, r.getOpenHour());
         JComboBox<Integer> closeBox = hourBox(1, 24, r.getCloseHour());
+        JSpinner checkInBox = new JSpinner(new SpinnerNumberModel(r.getCheckInWindowMinutes(), 5, 180, 5));
+        JComboBox<String> trainingBox = new JComboBox<>(new String[]{"None", "Lab Safety", "Equipment Training"});
+        trainingBox.setEditable(true);
+        trainingBox.setSelectedItem(r.getRequiredTraining() == null ? "None" : r.getRequiredTraining());
         JComboBox<String> policyBox = new JComboBox<>(new String[]{"Immediate", "Admin approval", "Safety review + Admin"});
         policyBox.setSelectedItem(r.getApprovalPolicy().getName());
 
         boolean ok = askOkCancel(form(
-                new String[]{"Capacity", "Owner", "Accessible", "Features", "Opens at", "Closes at", "Approval policy"},
-                new JComponent[]{capacityBox, ownerField, accessibleBox, featuresField, openBox, closeBox, policyBox}),
+                new String[]{"Capacity", "Owner", "Accessible", "Features", "Opens at", "Closes at",
+                        "Check-in window (min)", "Required training", "Approval policy"},
+                new JComponent[]{capacityBox, ownerField, accessibleBox, featuresField, openBox, closeBox,
+                        checkInBox, trainingBox, policyBox}),
                 "Edit " + r.getName());
         if (!ok) return;
 
@@ -227,11 +266,26 @@ class CatalogPanel extends RefreshablePanel {
         if (close <= open) {
             throw new IllegalArgumentException("Closing time must be after opening time.");
         }
+        for (Reservation res : data.getReservations()) {
+            if (res.getResource() == r && res.isActive()) {
+                TimeSlot dayWindow = TimeSlot.of(res.getSlot().getStart().toLocalDate(), open, close);
+                if (res.getSlot().getStart().isBefore(dayWindow.getStart())
+                        || res.getSlot().getEnd().isAfter(dayWindow.getEnd())) {
+                    throw new IllegalArgumentException("Active reservation #" + res.getId() + " (" + res.getSlot()
+                            + ") falls outside " + open + ":00-" + close + ":00. Cancel or move it first.");
+                }
+            }
+        }
         r.setCapacity((Integer) capacityBox.getValue());
         r.setOwner(ownerField.getText().trim());
         r.setAccessible(accessibleBox.isSelected());
         r.setFeatures(featuresField.getText());
         r.setHours(open, close);
+        r.setCheckInWindowMinutes((Integer) checkInBox.getValue());
+
+        Object trainingItem = trainingBox.getSelectedItem();
+        String training = trainingItem == null ? "" : trainingItem.toString().trim();
+        r.setRequiredTraining(training.isEmpty() || training.equalsIgnoreCase("None") ? null : training);
 
         // swapping the strategy
         String policy = (String) policyBox.getSelectedItem();
@@ -242,6 +296,7 @@ class CatalogPanel extends RefreshablePanel {
         } else {
             r.setApprovalPolicy(new SafetyReviewApproval());
         }
+        rememberedSelection = r;
     }
 
     private void removeMaintenance() {
@@ -254,6 +309,7 @@ class CatalogPanel extends RefreshablePanel {
                 JOptionPane.PLAIN_MESSAGE, null, periods, periods[0]);
         if (chosen != null) {
             r.removeMaintenance((TimeSlot) chosen);
+            rememberedSelection = r;
         }
     }
 
@@ -270,7 +326,27 @@ class CatalogPanel extends RefreshablePanel {
             if (!slot.getEnd().isAfter(slot.getStart())) {
                 throw new IllegalArgumentException("End time must be after start time.");
             }
+            java.util.List<Reservation> conflicts = new java.util.ArrayList<>();
+            for (Reservation res : data.getReservations()) {
+                if (res.getResource() == r && res.isActive() && res.getSlot().overlaps(slot)) {
+                    conflicts.add(res);
+                }
+            }
+            if (!conflicts.isEmpty()) {
+                int answer = JOptionPane.showConfirmDialog(this,
+                        r.getName() + " has " + conflicts.size() + " active reservation(s) during this maintenance period.\n"
+                                + "Cancel conflicting reservation(s) and notify affected user(s)?",
+                        "Conflicting reservations", JOptionPane.YES_NO_OPTION);
+                if (answer != JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
+            // add maintenance first so waitlist observers know the slot is under maintenance, not free
             r.addMaintenance(slot);
+            for (Reservation res : conflicts) {
+                data.getManager().cancel(res);
+            }
+            rememberedSelection = r;
         }
     }
 }

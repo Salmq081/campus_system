@@ -12,6 +12,9 @@ class EligibilityProxy implements ReservationService {
 
     // returns null if the user is eligible, otherwise the reason
     public String checkEligibility(User user, Resource resource, TimeSlot slot) {
+        if (!slot.getEnd().isAfter(slot.getStart())) {
+            return "End time must be after start time.";
+        }
         if (!resource.canBeUsedBy(user.getRole())) {
             return user.getRole() + " accounts cannot reserve " + resource.getName() + ".";
         }

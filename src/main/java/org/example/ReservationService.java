@@ -27,15 +27,24 @@ interface ReservationObserver {
 // The real service: checks the time rules and keeps reservations conflict free
 class ReservationManager implements ReservationService {
     private List<ReservationObserver> observers = new ArrayList<>();
+    private LocalDateTime evaluationTime;
 
     public void addObserver(ReservationObserver observer) {
         observers.add(observer);
+    }
+
+    public void removeObserver(ReservationObserver observer) {
+        observers.remove(observer);
     }
 
     private void fire(Reservation reservation, String event) {
         for (ReservationObserver observer : observers) {
             observer.update(reservation, event);
         }
+    }
+
+    LocalDateTime currentReferenceTime() {
+        return evaluationTime != null ? evaluationTime : LocalDateTime.now();
     }
 
     @Override
@@ -55,8 +64,7 @@ class ReservationManager implements ReservationService {
                 .build();
         data.addReservation(reservation);
 
-        if (reservation.getRemainingChecks().isEmpty()) {
-            reservation.approve(); // immediate booking
+        if (reservation.getStatus().equals("Confirmed")) {
             fire(reservation, "CONFIRMED");
         } else {
             fire(reservation, "SUBMITTED");
@@ -68,6 +76,10 @@ class ReservationManager implements ReservationService {
     public void modify(Reservation reservation, TimeSlot newSlot) {
         if (!reservation.canModify()) {
             throw new BookingException("A " + reservation.getStatus() + " reservation cannot be changed.");
+        }
+        if (reservation.getSlot().getStart().equals(newSlot.getStart())
+                && reservation.getSlot().getEnd().equals(newSlot.getEnd())) {
+            throw new BookingException("The reservation is already scheduled for that time.");
         }
         String problem = findSlotProblem(reservation.getResource(), newSlot, reservation);
         if (problem != null) {
@@ -98,6 +110,9 @@ class ReservationManager implements ReservationService {
     }
 
     public void checkIn(Reservation reservation) {
+        if (reservation.getSlot().getEnd().isBefore(LocalDateTime.now())) {
+            throw new BookingException("Cannot check in after the reservation has already ended.");
+        }
         reservation.checkIn();
         fire(reservation, "CHECKED_IN");
     }
@@ -108,13 +123,28 @@ class ReservationManager implements ReservationService {
         fire(reservation, "NO_SHOW");
     }
 
-    // Confirmed reservations that were not checked in within 15 minutes after their start are released
+    // Confirmed reservations that were not checked in within their resource's check-in window are released
     public void releaseUnused(LocalDateTime now) {
-        for (Reservation r : new ArrayList<>(CampusData.getInstance().getReservations())) {
-            if (r.getStatus().equals("Confirmed") && r.getSlot().getStart().plusMinutes(15).isBefore(now)) {
-                markNoShow(r);
+        releaseUnusedCount(now);
+    }
+
+    public int releaseUnusedCount(LocalDateTime now) {
+        int released = 0;
+        LocalDateTime previous = this.evaluationTime;
+        this.evaluationTime = now;
+        try {
+            for (Reservation r : new ArrayList<>(CampusData.getInstance().getReservations())) {
+                int graceMinutes = r.getResource().getCheckInWindowMinutes();
+                if (r.getStatus().equals("Confirmed")
+                        && r.getSlot().getStart().plusMinutes(graceMinutes).isBefore(now)) {
+                    markNoShow(r);
+                    released++;
+                }
             }
+        } finally {
+            this.evaluationTime = previous;
         }
+        return released;
     }
 
     // returns null if the slot is fine, otherwise the reason it is not
@@ -122,7 +152,7 @@ class ReservationManager implements ReservationService {
         if (!slot.getEnd().isAfter(slot.getStart())) {
             return "End time must be after start time.";
         }
-        if (slot.getStart().isBefore(LocalDateTime.now())) {
+        if (slot.getStart().isBefore(currentReferenceTime())) {
             return "This time is in the past.";
         }
         if (!resource.isOpen(slot)) {
@@ -135,6 +165,15 @@ class ReservationManager implements ReservationService {
             return "Already reserved.";
         }
         return null;
+    }
+
+    // used by the waitlist observer: allows slots already in progress (e.g. released after no-show) as long as they have not ended
+    public boolean isSlotOpenForWaitlist(Resource resource, TimeSlot slot) {
+        if (!slot.getEnd().isAfter(slot.getStart())) return false;
+        if (!slot.getEnd().isAfter(currentReferenceTime())) return false;
+        if (!resource.isOpen(slot)) return false;
+        if (resource.isUnderMaintenance(slot)) return false;
+        return !hasConflict(resource, slot, null);
     }
 
     public boolean hasConflict(Resource resource, TimeSlot slot, Reservation ignore) {

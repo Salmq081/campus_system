@@ -21,24 +21,41 @@ import java.util.List;
 // Tab 4: daily schedule + mock calendar import / export
 class CalendarPanel extends RefreshablePanel {
     private JTextField dateField = new JTextField(tomorrow(), 8);
+    private javax.swing.JCheckBox mineOnlyBox = new javax.swing.JCheckBox("Only my bookings");
     private DefaultTableModel model = newModel("Time", "Resource", "Booked by", "Status", "Purpose");
     private JTable table = new JTable(model);
 
     public CalendarPanel(User user) {
         super(user);
         setLayout(new BorderLayout(0, 12));
+        mineOnlyBox.setOpaque(false);
 
+        JButton prevButton = UiStyle.button("< Prev day");
         JButton showButton = UiStyle.primary("Show day");
+        JButton nextButton = UiStyle.button("Next day >");
         JButton exportButton = UiStyle.button("Export my calendar");
         JButton importButton = UiStyle.button("Import events");
-        add(toolbar(UiStyle.label("DAY (YYYY-MM-DD)"), dateField, showButton, exportButton, importButton),
-                BorderLayout.NORTH);
+        add(toolbar(UiStyle.label("DAY (YYYY-MM-DD)"), dateField, prevButton, showButton, nextButton,
+                mineOnlyBox, exportButton, importButton), BorderLayout.NORTH);
         add(styled(table), BorderLayout.CENTER);
         UiStyle.widths(table, 270, 190, 150, 110, 200);
 
+        prevButton.addActionListener(e -> shiftDay(-1));
         showButton.addActionListener(e -> refresh());
+        nextButton.addActionListener(e -> shiftDay(1));
+        mineOnlyBox.addActionListener(e -> refresh());
         exportButton.addActionListener(e -> run(() -> exportCalendar()));
         importButton.addActionListener(e -> run(() -> importCalendar()));
+    }
+
+    private void shiftDay(int delta) {
+        try {
+            LocalDate day = LocalDate.parse(dateField.getText().trim()).plusDays(delta);
+            dateField.setText(day.toString());
+            refresh();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "The date must look like 2026-12-31.");
+        }
     }
 
     @Override
@@ -47,9 +64,9 @@ class CalendarPanel extends RefreshablePanel {
             LocalDate day = LocalDate.parse(dateField.getText().trim());
             List<Reservation> today = new ArrayList<>();
             for (Reservation r : data.getReservations()) {
-                if (r.isActive() && r.getSlot().getStart().toLocalDate().equals(day)) {
-                    today.add(r);
-                }
+                if (!r.isActive() || !r.getSlot().getStart().toLocalDate().equals(day)) continue;
+                if (mineOnlyBox.isSelected() && r.getUser() != user) continue;
+                today.add(r);
             }
             today.sort((a, b) -> a.getSlot().getStart().compareTo(b.getSlot().getStart()));
 
@@ -84,7 +101,7 @@ class CalendarPanel extends RefreshablePanel {
                 + "Study Room Z9," + LocalDate.now().plusDays(3) + ",9,10,Unknown room (will fail)\n";
         JTextArea area = new JTextArea(sample, 8, 50);
         JPanel panel = new JPanel(new BorderLayout());
-        panel.add(new JLabel("Format: resource,date,startHour,endHour,title"), BorderLayout.NORTH);
+        panel.add(new JLabel("CSV (resource,date,startHour,endHour,title) or iCalendar (.ics VEVENT blocks):"), BorderLayout.NORTH);
         panel.add(new JScrollPane(area), BorderLayout.CENTER);
 
         if (askOkCancel(panel, "Import calendar events")) {
