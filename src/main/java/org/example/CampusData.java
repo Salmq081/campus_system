@@ -26,6 +26,7 @@ class CampusData {
         manager.addObserver(waitlist);
     }
 
+    //called in sampleData.load() , user login , reservations , etc
     public static CampusData getInstance() {
         if (instance != null) return instance;
         synchronized (CampusData.class) {

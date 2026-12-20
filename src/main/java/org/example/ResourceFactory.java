@@ -16,7 +16,7 @@ abstract class ResourceFactory {
         return resource;
     }
 
-    // used by the GUI combo box
+    // used by the GUI
     public static ResourceFactory forType(String type) {
         if (type.equals("Study Room")) {
             return new StudyRoomFactory();
